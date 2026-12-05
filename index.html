@@ -169,6 +169,23 @@
   .reveal{opacity:0;transform:translateY(22px);transition:opacity .7s ease,transform .7s ease}
   .reveal.on{opacity:1;transform:none}
   @media(prefers-reduced-motion:reduce){.reveal{opacity:1;transform:none;transition:none}}
+  /* contact form */
+  .formsec{border-top:1px solid var(--line)}
+  .cform{max-width:640px;display:grid;gap:18px}
+  .cform label{display:block;font-family:var(--mono);font-size:12px;letter-spacing:.16em;color:var(--green);text-transform:uppercase;margin-bottom:8px}
+  .cform label i{color:var(--faint);font-style:normal;letter-spacing:.06em;text-transform:none}
+  .cform input,.cform textarea{
+    width:100%;background:var(--panel);color:var(--ink);border:1px solid var(--line);
+    border-radius:10px;padding:13px 15px;font:inherit;font-size:15px;transition:border-color .18s;
+  }
+  .cform textarea{min-height:140px;resize:vertical}
+  .cform input:focus,.cform textarea:focus{outline:none;border-color:var(--green)}
+  .cform button{cursor:pointer;justify-self:start;font-family:var(--mono);font-size:14px}
+  .cform button:disabled{opacity:.6;cursor:wait}
+  .cform .hp{position:absolute;left:-9999px;height:0;width:0;opacity:0}
+  #formstatus{font-family:var(--mono);font-size:13.5px;min-height:20px}
+  #formstatus.ok{color:var(--green)}
+  #formstatus.err{color:var(--amber)}
 </style>
 </head>
 <body>
@@ -379,6 +396,29 @@
     </div>
   </section>
 
+  <!-- CONTACT ME (form) -->
+  <section id="contact-form" class="formsec reveal">
+    <div class="kicker">08 / Contact Me</div>
+    <h2>Send a Message</h2>
+    <form class="cform" id="cform" novalidate>
+      <div>
+        <label for="cf-name">Name</label>
+        <input id="cf-name" name="name" type="text" autocomplete="name" required maxlength="100">
+      </div>
+      <div>
+        <label for="cf-email">Your email <i>(optional, so I can reply)</i></label>
+        <input id="cf-email" name="email" type="email" autocomplete="email" maxlength="120">
+      </div>
+      <div>
+        <label for="cf-message">Message</label>
+        <textarea id="cf-message" name="message" required maxlength="2000"></textarea>
+      </div>
+      <input class="hp" type="text" name="_honey" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <button class="btn" type="submit" id="cf-send">Send message</button>
+      <div id="formstatus" role="status" aria-live="polite"></div>
+    </form>
+  </section>
+
 </main>
 
 <footer>
@@ -391,6 +431,26 @@
 <script>
   const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('on');io.unobserve(e.target)}}),{threshold:.12});
   document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
+  const cform=document.getElementById('cform');
+  cform.addEventListener('submit',async ev=>{
+    ev.preventDefault();
+    const st=document.getElementById('formstatus'),btn=document.getElementById('cf-send');
+    const name=cform.name.value.trim(),message=cform.message.value.trim(),email=cform.email.value.trim();
+    st.className='';
+    if(!name||!message){st.className='err';st.textContent='Please fill in your name and message.';return}
+    if(cform._honey.value){return}
+    btn.disabled=true;st.textContent='Sending...';
+    try{
+      const r=await fetch('https://formsubmit.co/ajax/rameshram6369@gmail.com',{
+        method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},
+        body:JSON.stringify({name,message,email:email||'(not given)',_replyto:email||undefined,_subject:'Portfolio message from '+name,_captcha:'false',_template:'table'})
+      });
+      const d=await r.json();
+      if(r.ok&&String(d.success)==='true'){st.className='ok';st.textContent='Thanks '+name+', your message was sent.';cform.reset()}
+      else throw new Error('fail');
+    }catch(e){st.className='err';st.textContent='Could not send. Please email rameshram6369@gmail.com directly.'}
+    btn.disabled=false;
+  });
 </script>
 
 </body>
